@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  var PAGE_KEY = document.body.getAttribute('data-page') || 'grecja';
+
   /* ---------- mobile menu ---------- */
   var burger = document.getElementById('burger');
   var nav = document.getElementById('nav');
@@ -17,7 +19,7 @@
       }
     });
     window.addEventListener('resize', function () {
-      if (window.innerWidth > 820) {
+      if (window.innerWidth > 1160) {
         nav.classList.remove('open');
         burger.setAttribute('aria-expanded', 'false');
       }
@@ -97,7 +99,7 @@
   });
 
   /* ---------- quiz ---------- */
-  var questions = [
+  var questions = window.QUIZ_DATA || [
     {
       q: 'Czym było greckie polis?',
       a: ['Niezależnym miastem-państwem', 'Dzielnicą Aten', 'Świątynią na akropolu', 'Rodzajem greckiego statku'],
@@ -232,6 +234,8 @@
     }
   ];
 
+  window.QUIZ_DATA = questions;
+
   var quiz = document.getElementById('quiz');
   var qText = document.getElementById('qText');
   var answersBox = document.getElementById('answers');
@@ -248,6 +252,17 @@
   var resultTotal = document.getElementById('resultTotal');
   var resultText = document.getElementById('resultText');
   var againBtn = document.getElementById('againBtn');
+
+  /* losowa kolejność odpowiedzi */
+  questions.forEach(function (item) {
+    var opts = item.a.map(function (text, i) { return { text: text, ok: i === item.c }; });
+    for (var i = opts.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = opts[i]; opts[i] = opts[j]; opts[j] = tmp;
+    }
+    item.a = opts.map(function (o) { return o.text; });
+    for (var k = 0; k < opts.length; k++) { if (opts[k].ok) { item.c = k; break; } }
+  });
 
   if (quiz && qText && answersBox) {
     var current = 0;
@@ -346,8 +361,8 @@
       }
       resultText.textContent = msg;
       try {
-        var best = Number(localStorage.getItem('grecja-best') || 0);
-        if (score > best) localStorage.setItem('grecja-best', String(score));
+        var best = Number(localStorage.getItem(PAGE_KEY + '-best') || 0);
+        if (score > best) localStorage.setItem(PAGE_KEY + '-best', String(score));
       } catch (e) { /* brak dostępu do localStorage */ }
     }
 
@@ -374,14 +389,14 @@
   var checkProgress = document.getElementById('checkProgress');
   if (checks.length && checkProgress) {
     var saved = [];
-    try { saved = JSON.parse(localStorage.getItem('grecja-checklist') || '[]'); } catch (e) { saved = []; }
+    try { saved = JSON.parse(localStorage.getItem(PAGE_KEY + '-checklist') || '[]'); } catch (e) { saved = []; }
     checks.forEach(function (c, i) { c.checked = saved.indexOf(i) !== -1; });
 
     function updateChecks() {
       var done = checks.filter(function (c) { return c.checked; }).length;
       checkProgress.textContent = done + ' z ' + checks.length + ' tematów opanowanych';
       try {
-        localStorage.setItem('grecja-checklist', JSON.stringify(
+        localStorage.setItem(PAGE_KEY + '-checklist', JSON.stringify(
           checks.map(function (c, i) { return c.checked ? i : -1; }).filter(function (i) { return i !== -1; })
         ));
       } catch (e) { /* ignorujemy */ }
